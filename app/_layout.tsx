@@ -1,24 +1,45 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
-
-import { useColorScheme } from '@/hooks/use-color-scheme';
-
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+import { Stack, router, useSegments } from "expo-router";
+import { useEffect, useState } from "react";
+import { getRole, getToken } from "../utils/auth";
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const segments = useSegments();
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    const run = async () => {
+      const token = await getToken();
+      const role = await getRole();
+      const first = segments[0];
+
+      if (!token) {
+        if (first !== "login" && first !== "register") {
+          router.replace("/login");
+        }
+        setChecking(false);
+        return;
+      }
+
+      if (role === "admin") {
+        if (first !== "admin") router.replace("/admin");
+      } else {
+        if (first !== "(tabs)") router.replace("/(tabs)");
+      }
+
+      setChecking(false);
+    };
+
+    run();
+  }, [segments]);
+
+  if (checking) return null;
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="login" />
+      <Stack.Screen name="register" />
+      <Stack.Screen name="admin" />
+      <Stack.Screen name="(tabs)" />
+    </Stack>
   );
 }
